@@ -1030,6 +1030,61 @@ const cacheHitSegment: StatusLineSegment = {
 	},
 };
 
+/**
+ * Format a cache-TTL countdown as `2m30s` / `45s` / `1h05m`. Clamps to zero.
+ * Exported for unit tests.
+ */
+export function formatCacheTtlRemaining(remainingMs: number): string {
+	const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+	if (totalSeconds >= 3600) {
+		const hours = Math.floor(totalSeconds / 3600);
+		const minutes = Math.floor((totalSeconds % 3600) / 60);
+		return `${hours}h${String(minutes).padStart(2, "0")}m`;
+	}
+	if (totalSeconds >= 60) {
+		const minutes = Math.floor(totalSeconds / 60);
+		return `${minutes}m${String(totalSeconds % 60).padStart(2, "0")}s`;
+	}
+	return `${totalSeconds}s`;
+}
+
+/**
+ * Prompt-cache window: countdown of the provider cache TTL from the last
+ * cache-token exchange, with the session's cache hit rate. Renders like
+ * `2m30s (89.5%)`. Hidden until the session has read or written cache tokens.
+ */
+const cacheTtlSegment: StatusLineSegment = {
+	id: "cache_ttl",
+	render(ctx) {
+		const { cacheRead, cacheWrite, input } = ctx.usageStats;
+		if (!cacheRead && !cacheWrite) return { content: "", visible: false };
+		const total = cacheRead + cacheWrite + input;
+		const rateStr = (total > 0 ? (cacheRead / total) * 100 : 0).toFixed(1);
+
+		const ttl = ctx.cacheTtl;
+		const timer =
+			ttl?.remainingMs === undefined
+				? undefined
+				: theme.fg("statusLineOutput", formatCacheTtlRemaining(ttl.remainingMs));
+		const rate = theme.fg("statusLineSpend", `(${rateStr}%)`);
+		const content = withIcon(theme.icon.cache, [timer, rate].filter(Boolean).join(" "));
+		return { content, visible: true };
+	},
+	describe(ctx) {
+		const { cacheRead, cacheWrite, input } = ctx.usageStats;
+		if (!cacheRead && !cacheWrite) return null;
+		const total = cacheRead + cacheWrite + input;
+		const rateStr = (total > 0 ? (cacheRead / total) * 100 : 0).toFixed(1);
+		const spans: TspSpan[] = [];
+		const ttl = ctx.cacheTtl;
+		if (ttl?.remainingMs !== undefined) {
+			spans.push(span(formatCacheTtlRemaining(ttl.remainingMs), "statusLineOutput"));
+		}
+		spans.push(span(`(${rateStr}%)`, "statusLineSpend"));
+		return segView(spans, "cache");
+	},
+};
+
 const sessionNameSegment: StatusLineSegment = {
 	id: "session_name",
 	render(ctx) {
@@ -1321,6 +1376,7 @@ export const SEGMENTS: Record<StatusLineSegmentId, StatusLineSegment> = {
 	cache_read: cacheReadSegment,
 	cache_write: cacheWriteSegment,
 	cache_hit: cacheHitSegment,
+	cache_ttl: cacheTtlSegment,
 	session_name: sessionNameSegment,
 	usage: usageSegment,
 	collab: collabSegment,

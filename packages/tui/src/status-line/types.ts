@@ -147,6 +147,14 @@ export interface SegmentContext {
 	contextPercent: number | null;
 	contextTokens: number;
 	contextWindow: number;
+	/**
+	 * Prompt-cache TTL countdown for the `cache_ttl` segment. Set only when the
+	 * session has exchanged cache tokens (read or write); `remainingMs`
+	 * counts down from the last such message. Absent `remainingMs` means the
+	 * provider's cache TTL is not known (no reported `cttl` and no known
+	 * client-side TTL policy) — render the hit rate alone.
+	 */
+	cacheTtl?: { remainingMs?: number };
 	autoCompactEnabled: boolean;
 	/** Background speculative-compaction state (async compaction). */
 	compactionSpeculation: "idle" | "running" | "armed";

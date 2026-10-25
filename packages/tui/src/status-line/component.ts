@@ -828,6 +828,12 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 	// count (matching the provider and the `/context` panel), so a stable
 	// message list + model window yields a stable result we can return verbatim.
 	#contextUsageCache: ContextUsageMemo | undefined;
+	/** Memoized last cache-token exchange (oldest→newest walk), keyed on the messages array identity. */
+	#cacheActivityCache:
+		| { messagesRef: readonly AgentMessage[]; length: number; activity: { lastCacheActivityAtMs: number; ttlSeconds: number | undefined } | null }
+		| undefined;
+	/** 1s countdown repaint for the `cache_ttl` segment while its timer is live. */
+	#cacheTtlTimer: NodeJS.Timeout | undefined;
 	#nativeMemo: NativeFactsMemo | undefined;
 	/** Last pull request reported through {@link onNativePullRequest}. */
 	#nativePullRequest: StatusLinePullRequest | undefined;
@@ -978,6 +984,7 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 		this.#invalidateStatusLineRenderCache();
 		if (this.#onBranchChange) this.#setupGitWatcher();
 		this.#syncPricingTimer();
+		this.#syncCacheTtlTimer();
 	}
 
 	getEffectiveSettingsForTest(): EffectiveStatusLineSettings {
@@ -1257,6 +1264,7 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 		this.#onBranchChange = onBranchChange;
 		this.#setupGitWatcher();
 		this.#syncPricingTimer();
+		this.#syncCacheTtlTimer();
 	}
 
 	#setupGitWatcher(): void {
@@ -1308,6 +1316,7 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 		this.#stopBrandFadeTimer();
 		this.#stopActiveWindowRepaint();
 		this.#stopPricingTimer();
+		this.#stopCacheTtlTimer();
 		this.#clearUsageStartTimer();
 		this.#unwatchNativeRendering?.();
 		this.#unwatchNativeRendering = undefined;
@@ -1488,6 +1497,96 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 		timer.unref();
 	}
 
+	/**
+	 * Client-side prompt-cache TTL policies, in seconds. `Usage.cttl`
+	 * (provider-reported, Anthropic only) overrides these when present.
+	 */
+	static readonly #cacheTtlSeconds: Record<string, number | undefined> = {
+		anthropic: 300,
+		openrouter: 3600,
+	};
+
+	/**
+	 * Last assistant message that exchanged prompt-cache tokens (read or
+	 * write), memoized against the messages array identity so the per-render
+	 * walk stays O(1) when nothing changed (mirrors `#contextUsageCache`).
+	 */
+	#getLastCacheActivity():
+		| { lastCacheActivityAtMs: number; ttlSeconds: number | undefined }
+		| undefined {
+		const messages = this.session.state.messages;
+		const length = messages.length;
+		const cache = this.#cacheActivityCache;
+		if (cache && cache.messagesRef === messages && cache.length === length) {
+			return cache.activity ?? undefined;
+		}
+		let memo:
+			| { messagesRef: readonly AgentMessage[]; length: number; activity: { lastCacheActivityAtMs: number; ttlSeconds: number | undefined } | null }
+			| undefined;
+		for (let i = length - 1; i >= 0; i--) {
+			const message = messages[i]!;
+			if (message.role !== "assistant") continue;
+			const usage = message.usage;
+			const cacheRead = usage?.cacheRead ?? 0;
+			const cacheWrite = usage?.cacheWrite ?? 0;
+			if (cacheRead <= 0 && cacheWrite <= 0) continue;
+			const cttl = usage?.cttl;
+			const ttlSeconds =
+				(cttl?.ephemeral1h ?? 0) > 0
+					? 3600
+					: (cttl?.ephemeral5m ?? 0) > 0
+						? 300
+						: StatusLineComponent.#cacheTtlSeconds[message.provider];
+			memo = { messagesRef: messages, length, activity: { lastCacheActivityAtMs: message.timestamp, ttlSeconds } };
+			this.#cacheActivityCache = memo;
+			return memo.activity ?? undefined;
+		}
+		this.#cacheActivityCache = { messagesRef: messages, length, activity: null };
+		return undefined;
+	}
+
+	/** Remaining cache window in ms, or undefined when no TTL is known; 0 once expired. */
+	#cacheTtlRemainingMs(lastCacheActivityAtMs: number, ttlSeconds: number | undefined): number | undefined {
+		if (ttlSeconds === undefined) return undefined;
+		return Math.max(0, ttlSeconds * 1000 - (Date.now() - lastCacheActivityAtMs));
+	}
+
+	/** True while the countdown is live enough to repaint once per second. */
+	#cacheTtlTicking(): boolean {
+		if (this.#disposed || isNativeRendering()) return false;
+		const settings = this.#resolveSettings();
+		if (!settings.leftSegments.includes("cache_ttl") && !settings.rightSegments.includes("cache_ttl")) return false;
+		const activity = this.#getLastCacheActivity();
+		if (!activity) return false;
+		const remainingMs = this.#cacheTtlRemainingMs(activity.lastCacheActivityAtMs, activity.ttlSeconds);
+		return remainingMs !== undefined && remainingMs > 0;
+	}
+
+	#startCacheTtlTimer(): void {
+		if (this.#disposed || isNativeRendering() || this.#cacheTtlTimer) return;
+		const timer = setInterval(() => {
+			if (!this.#cacheTtlTicking()) {
+				this.#stopCacheTtlTimer();
+				return;
+			}
+			this.invalidate();
+			this.#onBranchChange?.();
+		}, 1000);
+		timer.unref?.();
+		this.#cacheTtlTimer = timer;
+	}
+
+	#stopCacheTtlTimer(): void {
+		if (!this.#cacheTtlTimer) return;
+		clearInterval(this.#cacheTtlTimer);
+		this.#cacheTtlTimer = undefined;
+	}
+
+	#syncCacheTtlTimer(): void {
+		if (this.#cacheTtlTicking()) this.#startCacheTtlTimer();
+		else this.#stopCacheTtlTimer();
+	}
+
 	#clearUsageStartTimer(): void {
 		if (!this.#usageStartTimer) return;
 		clearTimeout(this.#usageStartTimer);
@@ -1501,6 +1600,7 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 	invalidate(): void {
 		this.#renderRevision++;
 		this.#syncPricingTimer();
+		this.#syncCacheTtlTimer();
 		// Generic repaint invalidation (theme change, message event, model
 		// switch, …). Must NOT abort or restart a live reftable HEAD/PR resolve:
 		// the render path self-invalidates via cwd/context cache-miss checks, so
@@ -2622,6 +2722,13 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 			contextPercent,
 			contextTokens,
 			contextWindow,
+			cacheTtl: (() => {
+				const activity = this.#getLastCacheActivity();
+				if (!activity) return undefined;
+				return {
+					remainingMs: this.#cacheTtlRemainingMs(activity.lastCacheActivityAtMs, activity.ttlSeconds),
+				};
+			})(),
 			autoCompactEnabled: this.#autoCompactEnabled,
 			compactionSpeculation,
 			speculationBlinkOn: this.#speculationBlinkOn,
@@ -2993,6 +3100,7 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 	#renderStatusLine(width: number, layout: StatusLineLayout, previewTitle: string | undefined, nowMs: number): string {
 		const effectiveSettings = this.#resolveSettings();
 		this.#syncPricingTimer();
+		this.#syncCacheTtlTimer();
 		const plain = layout !== "box" && layout !== "band";
 		const includePath =
 			hasPathSegment(effectiveSettings.leftSegments) || hasPathSegment(effectiveSettings.rightSegments);
@@ -3520,6 +3628,7 @@ export class StatusLineComponent<TSession extends StatusLineSession = StatusLine
 		this.#topAttachment = style.statusAttachment;
 		this.#standaloneGap = style.bottomBarGap;
 		this.#syncPricingTimer();
+		this.#syncCacheTtlTimer();
 	}
 
 	/** While true, the standalone bar yields its row to the editor's autocomplete menu. */

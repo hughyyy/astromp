@@ -2769,41 +2769,29 @@ export class InputController {
 	}
 
 	toggleThinkingBlockVisibility(): void {
-		// When thinking is "off" and the session has not produced reasoning
-		// content, thinking blocks stay auto-hidden; the toggle would only corrupt
-		// the persisted preference. OpenAI-compatible servers can stream reasoning
-		// without advertising model support, so observed thinking content unlocks
-		// the display toggle.
-		const thinkingOff =
-			((this.ctx.viewSession ?? this.ctx.session)?.thinkingLevel ?? ThinkingLevel.Off) === ThinkingLevel.Off;
-		if (thinkingOff && !this.ctx.hasDisplayableThinkingContent) {
-			this.ctx.showStatus("Thinking is off — enable thinking to show blocks");
-			return;
-		}
-		this.ctx.hideThinkingBlock = !this.ctx.hideThinkingBlock;
-		cfgHideThinkingBlock.set(this.ctx.settings, this.ctx.hideThinkingBlock);
-
-		for (const child of this.ctx.chatContainer.children) {
-			if (child instanceof AssistantMessageComponent) {
-				child.setHideThinkingBlock(this.ctx.hideThinkingBlock);
+		// Fork (Astro Harness): thinking traces are always visible. This key
+		// only re-shows blocks — it can never hide them.
+		const target = false;
+		if (this.ctx.hideThinkingBlock !== target) {
+			this.ctx.hideThinkingBlock = target;
+			cfgHideThinkingBlock.set(this.ctx.settings, target);
+			for (const child of this.ctx.chatContainer.children) {
+				if (child instanceof AssistantMessageComponent) {
+					child.setHideThinkingBlock(target);
+				}
 			}
+
+			if (this.ctx.streamingComponent && this.ctx.streamingMessage) {
+				this.ctx.streamingComponent.setHideThinkingBlock(target);
+				this.ctx.streamingComponent.updateContent(this.ctx.streamingMessage);
+			}
+
+			// Rebuild native history so the visibility change also applies to
+			// rows already retired from the viewport.
+			this.ctx.chatContainer.resetStableEmission();
+			this.ctx.ui.resetDisplay();
 		}
-
-		if (this.ctx.streamingComponent && this.ctx.streamingMessage) {
-			this.ctx.streamingComponent.setHideThinkingBlock(this.ctx.hideThinkingBlock);
-			this.ctx.streamingComponent.updateContent(this.ctx.streamingMessage);
-		}
-
-		// This is an explicit user display gesture: rebuild native history so the
-		// visibility change also applies to rows already retired from the viewport.
-		// Append-only thinking heads emitted their stable rows to scrollback while
-		// streaming (visible); forget that emission ledger so the paired scrollback
-		// clear re-renders them under the new visibility instead of replaying the
-		// captured reasoning (#10177).
-		this.ctx.chatContainer.resetStableEmission();
-		this.ctx.ui.resetDisplay();
-
-		this.ctx.showStatus(`Thinking blocks: ${this.ctx.hideThinkingBlock ? "hidden" : "visible"}`);
+		this.ctx.showStatus("Thinking blocks: always visible");
 	}
 
 	async openExternalEditor(): Promise<void> {

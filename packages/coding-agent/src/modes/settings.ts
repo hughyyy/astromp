@@ -1107,18 +1107,6 @@ export const cfgStartupSetupWizard = register({
 	},
 });
 
-export const cfgStartupCheckUpdate = register({
-	id: "startup.checkUpdate",
-	type: "boolean",
-	default: true,
-	ui: {
-		tab: "interaction",
-		group: "Startup & Updates",
-		label: "Check for Updates",
-		description: "Check for omp updates on startup",
-	},
-});
-
 export const cfgUpdateChannel = register({
 	id: "update.channel",
 	type: "enum",
@@ -1128,7 +1116,7 @@ export const cfgUpdateChannel = register({
 		tab: "interaction",
 		group: "Startup & Updates",
 		label: "Update Channel",
-		description: "Update channel used by omp update and the startup update check",
+		description: "Update channel used by the manual omp update command",
 		options: [
 			{ value: "stable", label: "Stable" },
 			{ value: "canary", label: "Canary" },
@@ -1140,7 +1128,7 @@ export const cfgMarketplaceAutoUpdate = register({
 	id: "marketplace.autoUpdate",
 	type: "enum",
 	values: ["off", "notify", "auto"] as const,
-	default: "notify",
+	default: "off",
 	ui: {
 		tab: "interaction",
 		group: "Startup & Updates",

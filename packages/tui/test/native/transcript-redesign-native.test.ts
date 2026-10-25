@@ -87,7 +87,7 @@ describe("native transcript redesign", () => {
 		expect(harness.errors).toEqual([]);
 	});
 
-	it("streams thinking under a live head, then settles to a collapsed 'Thought' line", async () => {
+	it("streams thinking under a live head, then settles to an expanded 'Thought' line", async () => {
 		const component = new AssistantMessageComponent();
 		harness = await TspHarness.start();
 		harness.tui.addChild(component);
@@ -109,14 +109,14 @@ describe("native transcript redesign", () => {
 		component.markTranscriptBlockFinalized();
 		await harness.render();
 		const done = harness.find(node => node.k === "section" && node.p?.role === "omp.thinking");
-		expect(done?.p).toMatchObject({ collapsed: true });
+		expect(done?.p).toMatchObject({ collapsed: false });
 		expect(texts(done)).toStartWith("Thought");
 		expect(prop(done, "took")).toBeNumber();
 		expect(harness.find(node => node.k === "spinner")).toBeUndefined();
 		expect(harness.errors).toEqual([]);
 	});
 
-	it("opens settled thoughts when expandThinkingBlocks turns on, keeping a hand-folded one folded", async () => {
+	it("keeps settled thoughts expanded by default and preserves a hand-fold", async () => {
 		const message: AssistantMessage = {
 			...failed(""),
 			stopReason: "stop",
@@ -127,10 +127,6 @@ describe("native transcript redesign", () => {
 		harness = await TspHarness.start();
 		harness.tui.addChild(component);
 		const thought = () => harness!.find(node => node.k === "section" && node.p?.role === "omp.thinking");
-		await harness.render();
-		expect(thought()?.p).toMatchObject({ collapsed: true });
-
-		component.setExpandThinkingBlocks(true);
 		await harness.render();
 		expect(thought()?.p).toMatchObject({ collapsed: false });
 

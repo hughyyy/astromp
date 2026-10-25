@@ -50,7 +50,6 @@ export interface Args {
 	appendSystemPrompt?: string;
 	thinking?: ConfiguredThinkingLevel;
 	serviceTier?: ServiceTierOpenAISettingValue;
-	hideThinking?: boolean;
 	advisor?: boolean;
 	externalThinking?: boolean;
 	continue?: boolean;
@@ -356,8 +355,6 @@ export function parseArgs(inputArgs: string[], extensionFlags?: Map<string, { ty
 			result.noLsp = true;
 		} else if (arg === "--no-pty") {
 			result.noPty = true;
-		} else if (arg === "--hide-thinking") {
-			result.hideThinking = true;
 		} else if (arg === "--advisor") {
 			result.advisor = true;
 		} else if (arg === "--external-thinking") {

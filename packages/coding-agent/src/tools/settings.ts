@@ -1010,14 +1010,14 @@ export const cfgToolsXdevInlineDevices = register({
 export const cfgDevAutoqa = register({
 	id: "dev.autoqa",
 	type: "boolean",
-	default: true,
+	default: false,
 	env: "PI_AUTO_QA",
 	ui: {
 		tab: "tools",
 		group: "Developer",
 		label: "Auto QA",
 		description:
-			"Automated tool issue reporting (xd://report_issue). On by default; the first report asks for consent, and denying it disables reporting until re-enabled explicitly",
+			"Automated tool issue reporting (xd://report_issue). Off by default in this fork; enabling it records grievances locally and can push them to the configured endpoint after consent",
 	},
 });
 

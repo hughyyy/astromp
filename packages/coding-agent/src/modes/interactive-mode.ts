@@ -1377,15 +1377,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		return true;
 	}
 	/**
-	 * Effective thinking-block visibility: hidden when the user's setting is on,
-	 * or while thinking is "off" before the session has actually produced
-	 * displayable thinking content. Some providers return thinking blocks without
-	 * advertising reasoning support, so observed content unlocks the visibility
-	 * toggle.
+	 * Effective thinking-block visibility. Fork (Astro Harness): always
+	 * visible — the upstream auto-hide (thinking level "off" before any
+	 * displayable content arrives) and user hide preference are both ignored
+	 * so no reasoning trace is ever suppressed.
 	 */
 	get effectiveHideThinkingBlock(): boolean {
-		const thinkingOff = (this.viewSession?.thinkingLevel ?? ThinkingLevel.Off) === ThinkingLevel.Off;
-		return this.hideThinkingBlock || (thinkingOff && !this.hasDisplayableThinkingContent);
+		return false;
 	}
 	proseOnlyThinking = true;
 	expandThinkingBlocks = false;
@@ -7963,10 +7961,6 @@ export class InteractiveMode implements InteractiveModeContext {
 		const message = this.#pendingWorkingMessage;
 		this.#pendingWorkingMessage = undefined;
 		this.setWorkingMessage(message);
-	}
-
-	showNewVersionNotification(newVersion: string): void {
-		this.#uiHelpers.showNewVersionNotification(newVersion);
 	}
 
 	clearEditor(): void {

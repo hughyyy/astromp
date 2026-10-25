@@ -22,6 +22,9 @@ import { isBunTestRuntime } from "./test-runtime";
 /** App name (e.g. "omp") */
 export const APP_NAME: string = "omp";
 
+/** User-facing fork brand reported to providers and gateways. */
+export const APP_DISPLAY_NAME: string = "Astro Harness";
+
 /** Public homepage that inference gateways (OpenRouter, Vercel AI Gateway) credit omp traffic to. */
 export const APP_URL: string = "https://omp.sh/";
 
@@ -34,8 +37,8 @@ export const MAIN_CONFIG_FILENAMES = ["config.yml", "config.yaml"] as const;
 /** Version (e.g. "1.0.0") */
 export const VERSION: string = version;
 
-/** Default User-Agent header string (e.g. "omp/17.2.12") */
-export const USER_AGENT = `omp/${VERSION}`;
+/** Default User-Agent header string (e.g. "AstroHarness/18.12.6") */
+export const USER_AGENT = `AstroHarness/${VERSION}`;
 
 /** Minimum Bun version */
 export const MIN_BUN_VERSION: string = engines.bun.replace(/[^0-9.]/g, "");
@@ -1217,7 +1220,7 @@ const INSTALL_ID_FILE = "install-id";
  */
 export function getAppName(): string {
 	const value = process.env.OMP_APP_NAME?.trim();
-	return value ? value : "omp";
+	return value ? value : "Astro Harness";
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

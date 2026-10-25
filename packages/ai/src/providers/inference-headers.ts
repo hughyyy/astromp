@@ -1,6 +1,6 @@
 /** Shared inference request identity headers. */
 
-import { APP_NAME, APP_URL, USER_AGENT } from "@oh-my-pi/pi-utils";
+import { APP_DISPLAY_NAME, APP_URL, USER_AGENT } from "@oh-my-pi/pi-utils";
 
 /** Options controlling provider and protocol inference headers. */
 export interface InferenceHeaderOptions {
@@ -55,7 +55,7 @@ export function applyInferenceHeaders(headers: Record<string, string>, options: 
 	if (options.provider === "vercel-ai-gateway") {
 		// Vercel AI Gateway app attribution; caller/config headers take precedence.
 		setHeaderIfAbsent(headers, "http-referer", APP_URL);
-		setHeaderIfAbsent(headers, "x-title", APP_NAME);
+		setHeaderIfAbsent(headers, "x-title", APP_DISPLAY_NAME);
 	}
 
 	const isOpenCode = options.provider === "opencode-go" || options.provider === "opencode-zen";

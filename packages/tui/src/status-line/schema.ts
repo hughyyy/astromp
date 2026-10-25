@@ -22,6 +22,7 @@ export const STATUS_LINE_SEGMENT_IDS = [
 	"cache_read",
 	"cache_write",
 	"cache_hit",
+	"cache_ttl",
 	"session_name",
 	"usage",
 	"collab",
@@ -38,7 +39,7 @@ export const CUSTOM_STATUS_LINE_DEFAULTS: {
 	readonly right: StatusLineSegmentId[];
 } = {
 	left: ["vim", "model", "mode", "path", "git", "pr"],
-	right: ["session_name", "token_total", "cost", "context_pct"],
+	right: ["session_name", "token_total", "cache_ttl", "cost", "token_rate", "context_pct"],
 };
 
 export const CONTEXT_LINE_MODE_VALUES = ["off", "percentage", "annotated", "embedded"] as const;

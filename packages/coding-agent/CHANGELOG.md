@@ -4,6 +4,13 @@
 
 ### Added
 
+- Astro Harness fork: tokens/s tracker now sits directly left of the context cell in every status-line preset.
+- Astro Harness fork: removed the startup update check (and the "Update Available" banner); marketplace auto-update, OTLP export, and Auto QA reporting are off by default. Manual `omp update` is unchanged.
+- Astro Harness fork: outgoing call identity reports as Astro Harness (`User-Agent: AstroHarness/<version>`, gateway `x-title`, OpenRouter title, OpenAI `originator`, MCP client info, DCR `client_name`, GitLab Duo server name, AWS STS session names, blob upload fields).
+- Astro Harness fork: thinking/reasoning traces are always shown — never auto-hidden, never collapsed on settle, code fences kept; `--hide-thinking` removed.
+
+### Added
+
 - Anthropic web search and Files API uploads follow `PI_ANTHROPIC_API_VERSION=2026-10-21`; web search omits `temperature` under that version ([#16706](https://github.com/can1357/oh-my-pi/pull/16706) by [@H4vC](https://github.com/H4vC))
 - llama.cpp auto-discovery now also finds local servers on llama-server's new default port 9931 when nothing answers on 8080 ([#16675](https://github.com/can1357/oh-my-pi/pull/16675) by [@bartbroere](https://github.com/bartbroere))
 

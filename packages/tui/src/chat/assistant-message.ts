@@ -536,9 +536,9 @@ export class AssistantMessageComponent extends Container {
 		onImageUpdate?: () => void,
 		thinkingRenderers: readonly AssistantThinkingRenderer[] = [],
 		imageBudget?: ImageBudget,
-		proseOnlyThinking = true,
+		proseOnlyThinking = false,
 		linkTargets?: ReadonlyMap<string, string>,
-		expandThinkingBlocks = false,
+		expandThinkingBlocks = true,
 	) {
 		super();
 		this.#hideThinkingBlock = hideThinkingBlock;
@@ -970,10 +970,9 @@ export class AssistantMessageComponent extends Container {
 								// `.live` while streaming: the body clamps to its tail under a fade.
 								role: thinkingLive ? "omp.thinking.live" : "omp.thinking",
 								collapsible: true,
-								// Open while it streams; a finished thought folds to its "Thought for 12s" line unless the user keeps thinking expanded.
-								collapsed:
-									this.#thinkingCollapsed.get(index) ??
-									(this.#hideThinkingBlock || (!thinkingLive && !this.#expandThinkingBlocks)),
+								// Open while it streams; a finished thought stays
+								// expanded in this fork unless the user folds it.
+								collapsed: this.#thinkingCollapsed.get(index) ?? false,
 								// Tern's fold head sums it into "Worked for 12s".
 								took: clock?.end === undefined ? undefined : Math.max(0, Math.round(clock.end - clock.start)),
 							},

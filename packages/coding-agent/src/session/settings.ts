@@ -222,7 +222,7 @@ export const cfgHideThinkingBlock = register({
 export const cfgExpandThinkingBlocks = register({
 	id: "expandThinkingBlocks",
 	type: "boolean",
-	default: false,
+	default: true,
 	ui: {
 		tab: "model",
 		group: "Thinking",
@@ -235,7 +235,7 @@ export const cfgExpandThinkingBlocks = register({
 export const cfgProseOnlyThinking = register({
 	id: "proseOnlyThinking",
 	type: "boolean",
-	default: true,
+	default: false,
 	ui: {
 		tab: "model",
 		group: "Thinking",

@@ -85,9 +85,6 @@ export const launchHelp = {
 			description: "OpenAI service tier for this session (none omits service_tier)",
 			options: [...SERVICE_TIER_OPENAI_VALUES],
 		}),
-		"hide-thinking": Flags.boolean({
-			description: "Hide thinking blocks in TUI output (display only, does not disable model thinking)",
-		}),
 		advisor: Flags.boolean({
 			description: "Enable the advisor runtime (passively reviews each turn and injects notes)",
 		}),

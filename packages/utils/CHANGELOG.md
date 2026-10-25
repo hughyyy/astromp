@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Astro Harness fork: `APP_DISPLAY_NAME` ("Astro Harness"); `USER_AGENT` is now `AstroHarness/<version>`; `getAppName()` default is "Astro Harness" (`OMP_APP_NAME` still overrides).
+
 ## [18.12.6] - 2026-10-21
 
 ### Added

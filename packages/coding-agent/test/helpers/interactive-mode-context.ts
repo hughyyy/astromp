@@ -255,7 +255,7 @@ export function createInteractiveModeContext(overrides: ContextOverrides = {}): 
 		tableChartsVisible: true,
 		hasDisplayableThinkingContent: false,
 		noteDisplayableThinkingContent: vi.fn(() => false),
-		proseOnlyThinking: true,
+		proseOnlyThinking: false,
 		transcriptMessageComponents: new WeakMap(),
 		pendingTools: new Map(),
 		pendingBashComponents: [],

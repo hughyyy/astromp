@@ -4,6 +4,12 @@
 
 ### Added
 
+- Astro Harness fork: new `cache_ttl` status-line segment — prompt-cache TTL countdown (`2m30s`) with cache hit rate (`(89.5%)`), placed left of the cost counter in every preset; repaints once per second while the window is live.
+- Astro Harness fork: finished thinking sections stay expanded by default; prose-only elision of thinking contents is off by default.
+- Astro Harness fork: `token_rate` added immediately left of the context cell in all status-line presets and custom defaults.
+
+### Added
+
 - Added `modelEnds` to `GroupedFileSection`: per file, the model-line index just past its last line, so a caller cutting the output can tell which files it shows whole ([#16594](https://github.com/can1357/oh-my-pi/pull/16594) by [@will-bogusz](https://github.com/will-bogusz))
 
 ### Fixed
