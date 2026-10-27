@@ -27,7 +27,7 @@
  * for the target (on the channel, or at the version).
  */
 import * as fs from "node:fs";
-import { $env, APP_NAME, isRecord, VERSION } from "@oh-my-pi/pi-utils";
+import { $env, APP_NAME, APP_UI_NAME, isRecord, VERSION } from "@oh-my-pi/pi-utils";
 import { $ } from "bun";
 import {
 	isTimeoutError,
@@ -289,7 +289,7 @@ export async function fetchBuild(selector: BuildSelector, options: FetchBuildOpt
 
 	if (response.status === 404 && isRecord(body) && body.error === "no_build") {
 		const hint =
-			"channel" in selector && selector.channel === "canary" ? ` Try \`${APP_NAME} update --stable\`.` : "";
+			"channel" in selector && selector.channel === "canary" ? ` Try \`${APP_UI_NAME} update --stable\`.` : "";
 		throw new Error(`No ${what} is published on ${origin} yet.${hint}`);
 	}
 	if (!response.ok) {

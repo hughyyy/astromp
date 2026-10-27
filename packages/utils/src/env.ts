@@ -432,6 +432,18 @@ export function setInteractiveHost(interactive: boolean): boolean {
 }
 
 /**
+ * Whether this process runs inside a Herdr pane. The identity vars survive
+ * env-sanitizing launchers that drop HERDR_ENV, matching the pi-tui
+ * multiplexer registry's herdr session detection ("client-only socket,
+ * binary, session, and config overrides are not proof that this process runs
+ * inside a pane"). The CLI mirrors it before any tui import so the
+ * OS-visible process name can switch to the name Herdr recognizes.
+ */
+export function isHerdrPaneSession(env: NodeJS.ProcessEnv = process.env): boolean {
+	return env.HERDR_ENV === "1" || Boolean(env.HERDR_PANE_ID || env.HERDR_TAB_ID || env.HERDR_WORKSPACE_ID);
+}
+
+/**
  * SQLite `busy_timeout` for the session-critical databases (agent.db,
  * history.db, stats.db).
  *

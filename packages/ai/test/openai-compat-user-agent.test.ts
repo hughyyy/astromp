@@ -121,17 +121,18 @@ describe("resolveOpenAIRequestSetup User-Agent", () => {
 });
 
 describe("xAI stream User-Agent", () => {
-	test("xAI Responses POST sends omp User-Agent", async () => {
+	test("xAI Responses POST sends the first-party User-Agent", async () => {
 		const captured = await captureStreamHeaders(
 			fetch => streamOpenAIResponses(xaiResponsesModel(), context, { apiKey: "sk-test", fetch }),
 			createResponsesSse(),
 		);
 		expect(captured.url).toBe("https://api.x.ai/v1/responses");
 		expect(captured.userAgent).toBe(USER_AGENT);
-		expect(captured.userAgent).toMatch(/^omp\/\d+\.\d+\.\d+$/);
+		expect(captured.userAgent).toMatch(/^AstroHarness\/\d+\.\d+\.\d+$/);
+		expect(captured.userAgent).not.toContain("omp");
 	});
 
-	test("xAI OAuth Responses POST sends omp User-Agent", async () => {
+	test("xAI OAuth Responses POST sends the first-party User-Agent", async () => {
 		const captured = await captureStreamHeaders(
 			fetch => streamOpenAIResponses(xaiResponsesModel("xai-oauth"), context, { apiKey: "sk-test", fetch }),
 			createResponsesSse(),
@@ -140,7 +141,7 @@ describe("xAI stream User-Agent", () => {
 		expect(captured.userAgent).toBe(USER_AGENT);
 	});
 
-	test("OpenAI Completions POST does not send omp User-Agent", async () => {
+	test("OpenAI Completions POST does not send a first-party User-Agent", async () => {
 		const captured = await captureStreamHeaders(
 			fetch => streamOpenAICompletions(openaiCompletionsModel(), context, { apiKey: "sk-test", fetch }),
 			createChatSse(),

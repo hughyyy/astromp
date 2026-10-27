@@ -4,7 +4,9 @@
 
 ### Added
 
-- Astro Harness fork: `APP_DISPLAY_NAME` ("Astro Harness"); `USER_AGENT` is now `AstroHarness/<version>`; `getAppName()` default is "Astro Harness" (`OMP_APP_NAME` still overrides).
+- Astro Harness fork: `APP_DISPLAY_NAME` ("Astro Harness"); `USER_AGENT` is now `AstroHarness/42.0.69`; `getAppName()` default is "Astro Harness" (`OMP_APP_NAME` still overrides).
+- Astro Harness fork: `APP_UI_NAME` ("astromp") is the in-app name for command lines, prompts, and visuals; `APP_NAME` stays the on-disk/update identity ("omp").
+- Astro Harness fork: `APP_URL` is now `https://hughyyy.dev/` — the `HTTP-Referer`/`http-referer` sent to OpenRouter and the Vercel AI Gateway no longer leaks the upstream `omp.sh` identity.
 
 ## [18.12.6] - 2026-10-21
 

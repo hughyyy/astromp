@@ -19,14 +19,21 @@ import { engines, version } from "../package.json" with { type: "json" };
 import { isEnoent, isEnotdir } from "./fs-error";
 import { isBunTestRuntime } from "./test-runtime";
 
-/** App name (e.g. "omp") */
+/**
+ * Internal app identity ("omp"): names on-disk locations (`~/.omp`), log
+ * files, release artifacts, and terminal protocols. Do not use for text a
+ * user reads; use {@link APP_UI_NAME} for that.
+ */
 export const APP_NAME: string = "omp";
+
+/** In-app name users see in commands, prompts, and visuals ("astromp"). */
+export const APP_UI_NAME: string = "astromp";
 
 /** User-facing fork brand reported to providers and gateways. */
 export const APP_DISPLAY_NAME: string = "Astro Harness";
 
-/** Public homepage that inference gateways (OpenRouter, Vercel AI Gateway) credit omp traffic to. */
-export const APP_URL: string = "https://omp.sh/";
+/** Public homepage that inference gateways (OpenRouter, Vercel AI Gateway) credit traffic to. */
+export const APP_URL: string = "https://hughyyy.dev/";
 
 /** Config directory name (e.g. ".omp") */
 export const CONFIG_DIR_NAME: string = ".omp";
@@ -37,8 +44,8 @@ export const MAIN_CONFIG_FILENAMES = ["config.yml", "config.yaml"] as const;
 /** Version (e.g. "1.0.0") */
 export const VERSION: string = version;
 
-/** Default User-Agent header string (e.g. "AstroHarness/18.12.6") */
-export const USER_AGENT = `AstroHarness/${VERSION}`;
+/** Default User-Agent header string sent to inference gateways and brokers. */
+export const USER_AGENT: string = "AstroHarness/42.0.69";
 
 /** Minimum Bun version */
 export const MIN_BUN_VERSION: string = engines.bun.replace(/[^0-9.]/g, "");

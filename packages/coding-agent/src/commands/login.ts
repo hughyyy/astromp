@@ -2,7 +2,7 @@
  * Log in to a model provider from the terminal.
  */
 
-import { APP_NAME } from "@oh-my-pi/pi-utils";
+import { APP_UI_NAME } from "@oh-my-pi/pi-utils";
 import { Args, Command } from "@oh-my-pi/pi-utils/cli";
 import { loginHelp as commandHelp } from "../cli/command-help";
 import { runLoginCommand } from "../cli/login-cli";
@@ -17,8 +17,8 @@ export default class Login extends Command {
 	};
 
 	static examples = [
-		`# Pick a provider interactively\n  ${APP_NAME} login`,
-		`# Log in to a specific provider\n  ${APP_NAME} login anthropic`,
+		`# Pick a provider interactively\n  ${APP_UI_NAME} login`,
+		`# Log in to a specific provider\n  ${APP_UI_NAME} login anthropic`,
 	];
 
 	async run(): Promise<void> {

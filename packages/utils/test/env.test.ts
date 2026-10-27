@@ -7,6 +7,7 @@ import {
 	filterChildShellEnv,
 	filterProcessEnv,
 	getDbBusyTimeoutMs,
+	isHerdrPaneSession,
 	parseEnvFile,
 	setInteractiveHost,
 	stripGitRepoLocationEnv,
@@ -409,5 +410,19 @@ describe("$envExact", () => {
 			delete process.env[name];
 		}
 		expect($envExact(name)).toBeUndefined();
+	});
+});
+
+describe("isHerdrPaneSession", () => {
+	it("reports true for any Herdr pane identity variable, not only HERDR_ENV=1", () => {
+		expect(isHerdrPaneSession({ HERDR_ENV: "1" })).toBe(true);
+		expect(isHerdrPaneSession({ HERDR_PANE_ID: "w1:p1" })).toBe(true);
+		expect(isHerdrPaneSession({ HERDR_TAB_ID: "w1:t1", HERDR_ENV: "0" })).toBe(true);
+		expect(isHerdrPaneSession({ HERDR_WORKSPACE_ID: "w1" })).toBe(true);
+	});
+
+	it("reports false in a plain shell or with only client-side Herdr vars", () => {
+		expect(isHerdrPaneSession({})).toBe(false);
+		expect(isHerdrPaneSession({ HERDR_SOCKET_PATH: "/tmp/x", HERDR_BIN_PATH: "/usr/bin/herdr" })).toBe(false);
 	});
 });

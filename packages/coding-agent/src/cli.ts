@@ -19,13 +19,14 @@ import type { MessagePort } from "node:worker_threads";
 import type { CliConfig, CommandMetadata } from "@oh-my-pi/pi-utils/cli";
 import type * as Postmortem from "@oh-my-pi/pi-utils/postmortem";
 import {
-	APP_NAME,
+	APP_UI_NAME,
 	getActiveProfile,
 	MIN_BUN_VERSION,
 	resolveProfileEnv,
 	setProfile,
 	VERSION,
 } from "@oh-my-pi/pi-utils/dirs";
+import { isHerdrPaneSession } from "@oh-my-pi/pi-utils/env";
 
 import { declareWorkerHostEntry, installWorkerInbox, isWorkerHostSelector } from "@oh-my-pi/pi-utils/worker-host";
 import { extractProfileFlags } from "./cli/profile-bootstrap";
@@ -52,8 +53,19 @@ if (Bun.semver.order(Bun.version, MIN_BUN_VERSION) < 0) {
 	process.exit(1);
 }
 
+/**
+ * OS-visible process name. Herdr identifies OMP agents in a pane by the
+ * foreground process name and only then accepts the integration's state
+ * reports (`route_full_lifecycle_hook_report` requires `detected_agent ==
+ * Omp`); its name table knows `omp` (and `pi`), never `astromp`. Inside a
+ * Herdr pane the process must therefore present as `omp` — the same
+ * compatibility `scripts/omp` implements with `exec -a omp` on macOS —
+ * while everywhere else it keeps the fork's own name.
+ */
+const processName = isHerdrPaneSession() ? "omp" : APP_UI_NAME;
+
 try {
-	process.title = APP_NAME;
+	process.title = processName;
 } catch {}
 
 // `Bun.build`-API compiled Windows executables report `import.meta.main ===
@@ -95,7 +107,7 @@ const PREPAINT_SAFE_FLAGS: Record<string, true> = {
 async function setFullProcessName(): Promise<void> {
 	// Latency boundary: bun:ffi/node:os are unnecessary before the first frame.
 	const { setProcessName } = await import("@oh-my-pi/pi-utils/process-name");
-	setProcessName(APP_NAME);
+	setProcessName(processName);
 }
 
 /** Install PI_PROXY handling before any command implementation can make a provider request. */
@@ -563,7 +575,7 @@ export async function runCli(argv: string[]): Promise<void> {
 			return;
 		}
 		runningCommand = resolved.argv[0];
-		await run({ bin: APP_NAME, version: VERSION, argv: resolved.argv, commands, metadataHelp: showHelp });
+		await run({ bin: APP_UI_NAME, version: VERSION, argv: resolved.argv, commands, metadataHelp: showHelp });
 	} finally {
 		stopStartupComposer?.();
 	}
