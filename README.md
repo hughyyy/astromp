@@ -93,6 +93,14 @@ irm https://omp.sh/install.ps1 | iex
 mise use -g github:can1357/oh-my-pi
 ```
 
+**From a local checkout (no git)**
+
+```sh
+sh install-astromp-local.sh
+```
+
+Builds in a staging copy, installs a versioned runtime under `~/.local/share/astromp`, switches `current` and the install-directory symlinks atomically, and registers the install directory for bash, zsh, fish, and POSIX login shells. Use `--force` to acknowledge live sessions; the source checkout is never written. Never run build commands directly in a live checkout — see [Local, no-git installs](docs/install-local.md) for the SIGBUS/SIGSEGV incident and the rule.
+
 macOS · Linux · Windows · bun ≥ 1.3.14
 
 ### Shell completions
