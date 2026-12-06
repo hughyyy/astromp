@@ -197,7 +197,9 @@ export const cfgDefaultThinkingLevel = register({
 	id: "defaultThinkingLevel",
 	type: "enum",
 	values: [...THINKING_EFFORTS, AUTO_THINKING],
-	default: "high",
+	// Astro Harness: fresh sessions start at the highest level the active model
+	// supports; the resolver clamps `max` down to that model's ladder ceiling.
+	default: "max",
 	ui: {
 		tab: "model",
 		group: "Thinking",

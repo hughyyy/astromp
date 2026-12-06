@@ -9,6 +9,10 @@
 - Astro Harness fork: outgoing call identity reports as Astro Harness (`User-Agent: AstroHarness/<version>`, gateway `x-title`, OpenRouter title, OpenAI `originator`, MCP client info, DCR `client_name`, GitLab Duo server name, AWS STS session names, blob upload fields).
 - Astro Harness fork: thinking/reasoning traces are always shown — never auto-hidden, never collapsed on settle, code fences kept; `--hide-thinking` removed.
 
+### Changed
+
+- Astro Harness fork: fresh sessions default to `defaultThinkingLevel: max`, which clamps to the highest thinking level the active model supports.
+
 ### Added
 
 - Anthropic web search and Files API uploads follow `PI_ANTHROPIC_API_VERSION=2026-10-21`; web search omits `temperature` under that version ([#16706](https://github.com/can1357/oh-my-pi/pull/16706) by [@H4vC](https://github.com/H4vC))

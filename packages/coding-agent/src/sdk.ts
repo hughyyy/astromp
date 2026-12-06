@@ -12,17 +12,17 @@ import {
 	type StreamFn,
 	type ThinkingLevel,
 } from "@oh-my-pi/pi-agent-core";
-import type {
-	Context,
-	CredentialDisabledEvent,
+import {
 	Effort,
-	Message,
-	Model,
-	ModelUsageHealth,
-	ProviderSessionState,
-	ServiceTier,
-	ServiceTierByFamily,
-	SimpleStreamOptions,
+	type Context,
+	type CredentialDisabledEvent,
+	type Message,
+	type Model,
+	type ModelUsageHealth,
+	type ProviderSessionState,
+	type ServiceTier,
+	type ServiceTierByFamily,
+	type SimpleStreamOptions,
 } from "@oh-my-pi/pi-ai";
 import { resolveApiKeyOnce } from "@oh-my-pi/pi-ai/auth-retry";
 import type { DiscoverAuthStorageOptions } from "@oh-my-pi/pi-ai/auth-broker/discover";
@@ -2118,9 +2118,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 	// model selector suffix → default role's explicit selector → selected
 	// model's defaultLevel → global settings default. A global `auto` is always
 	// an explicit user choice (the setting defaults to a concrete level), so it
-	// outranks the model's defaultLevel. Run again after extension role reclaim
-	// so the final model's own defaults aren't masked by an earlier fallback
-	// model's.
+	// outranks the model's defaultLevel; a global `max` likewise resolves to the
+	// model's own highest supported level instead of its defaultLevel. Run again
+	// after extension role reclaim so the final model's own defaults aren't
+	// masked by an earlier fallback model's.
 	const pickInitialThinkingLevel = (selectedModel: Model | undefined): ConfiguredThinkingLevel | undefined => {
 		let level = options.thinkingLevel;
 		if (level === undefined && hasExistingSession && hasThinkingEntry) {
@@ -2138,6 +2139,9 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		if (
 			level === undefined &&
 			configuredDefaultLevel !== AUTO_THINKING &&
+			// Astro Harness: an explicit `max` default means "the model's highest
+			// supported level", so a lower per-model `defaultLevel` must not win.
+			configuredDefaultLevel !== Effort.Max &&
 			selectedModel?.thinking?.defaultLevel !== undefined
 		) {
 			level = selectedModel.thinking.defaultLevel;

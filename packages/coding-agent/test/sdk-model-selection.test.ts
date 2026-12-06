@@ -1486,6 +1486,51 @@ describe("createAgentSession deferred model pattern resolution", () => {
 		}
 	});
 
+	test("fresh sessions default to the model's highest supported thinking level", async () => {
+		const model = getBundledModel("inception", "mercury-2");
+		if (!model?.thinking?.efforts?.length || model.thinking.defaultLevel === undefined) {
+			throw new Error("Expected bundled inception/mercury-2 to declare an effort ladder and defaultLevel");
+		}
+		const ladderTop = model.thinking.efforts[model.thinking.efforts.length - 1];
+		// The regression only exists when the model's own default is below its ladder top.
+		expect(ladderTop).not.toBe(model.thinking.defaultLevel);
+
+		const authStorage = createInMemoryAuthStorage();
+		authStoragesToClose.push(authStorage);
+		authStorage.keys.setRuntime("inception", "test-key");
+		const modelRegistry = new ModelRegistry(authStorage, path.join(tempDir, "models.yml"));
+		const settings = Settings.isolated();
+		settings.setModelRole("default", "inception/mercury-2");
+
+		const { session } = await createAgentSession({
+			cwd: tempDir,
+			agentDir: tempDir,
+			authStorage,
+			modelRegistry,
+			settings,
+			sessionManager: SessionManager.inMemory(),
+			disableExtensionDiscovery: true,
+			skills: [],
+			contextFiles: [],
+			promptTemplates: [],
+			slashCommands: [],
+			enableMCP: false,
+			enableLsp: false,
+			skipPythonPreflight: true,
+			rules: [],
+			preloadedCustomToolPaths: [],
+			toolNames: ["read"],
+		});
+
+		try {
+			expect(session.model?.provider).toBe("inception");
+			expect(session.model?.id).toBe("mercury-2");
+			expect(session.thinkingLevel).toBe(ladderTop);
+		} finally {
+			await session.dispose();
+		}
+	});
+
 	test("selects the settings default model without synchronously validating auth", async () => {
 		const defaultModel = getBundledModel("anthropic", "claude-sonnet-4-5");
 		if (!defaultModel) {
