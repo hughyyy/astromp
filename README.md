@@ -1,12 +1,6 @@
 # Astro Harness
 
-```text
- █████  ███████ ████████ ██████   ██████
-██   ██ ██         ██    ██   ██ ██    ██
-███████ ███████    ██    ██████  ██    ██
-██   ██      ██    ██    ██   ██ ██    ██
-██   ██ ███████    ██    ██   ██  ██████
-```
+<img src="assets/astro-wordmark.svg" alt="Astro Harness" width="492" height="120">
 
 `hughyyy/astromp v42.0.69 [hardened]`
 
@@ -15,6 +9,7 @@ A hardened, offline-first fork of [omp](https://github.com/can1357/oh-my-pi#read
 ## Requirements
 
 - Linux or macOS (x64 / arm64)
+- Windows: use WSL2 — the installer is a POSIX shell script; there is no native Windows installer
 - Bun >= 1.3.14 (installed automatically if missing)
 - `curl` and `tar`; `git` only to clone this repository
 
@@ -27,7 +22,7 @@ sh install-astromp-local.sh
 astromp
 ```
 
-The installer builds in a staging copy and installs `astromp` (also available as `omp`) into `~/.local/bin`.
+The installer builds in a staging copy and installs `astromp` (also available as `omp`) into `~/.local/bin`. On Windows, run the commands inside WSL2.
 
 ## Hardening / offline-first
 
