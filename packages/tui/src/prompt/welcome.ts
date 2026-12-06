@@ -369,9 +369,17 @@ export class WelcomeComponent implements Component {
 		if (room < 4) return [];
 		const art = room >= ASTRO_WIDTH ? ASTRO_LOGO : room >= ASTRO_COMPACT_WIDTH ? ASTRO_COMPACT : undefined;
 		if (!art) return [];
-		const version = theme.fg("dim", SPLASH_VERSION);
+		const versionText = visibleWidth(SPLASH_VERSION) <= room ? SPLASH_VERSION : SPLASH_VERSION_SHORT;
+		const version = theme.fg("dim", versionText);
 		const artWidth = Math.max(...art.map(visibleWidth));
-		const lines = centerBlock([...this.#currentArtFrame(art), centerLine(version, artWidth)], termWidth);
+		// The full version line can be wider than the compact art; pad the art
+		// block as a unit so its glyph columns stay aligned.
+		const blockWidth = Math.max(artWidth, visibleWidth(versionText));
+		const artPad = padding(Math.max(0, Math.floor((blockWidth - artWidth) / 2)));
+		const lines = centerBlock(
+			[...this.#currentArtFrame(art).map(line => artPad + line), centerLine(version, blockWidth)],
+			termWidth,
+		);
 		const tip = termWidth >= TIP_MIN_COLUMNS ? this.#renderTip(room) : [];
 		if (tip.length > 0) lines.push("", ...tip.flatMap(line => centerBlock([line], termWidth)));
 		return lines;
@@ -401,9 +409,6 @@ export class WelcomeComponent implements Component {
 	}
 }
 
-/** Block-grid brand mark used by the setup splash and outro scenes. */
-export const PI_LOGO = ["████████████", "   ██  ██   ", "   ██  ██   ", "   ▒▒  ██   ", "       ██   "];
-
 /**
  * The `astro` wordmark in block glyphs, one string per row: the welcome
  * banner's hero art, gradient-swept during the intro and settled afterward.
@@ -425,8 +430,11 @@ export const ASTRO_COMPACT = ["▄▀█ █▀▀ ▀█▀ █▀█ █▀█
 /** Columns of {@link ASTRO_COMPACT}. */
 const ASTRO_COMPACT_WIDTH = Math.max(...ASTRO_COMPACT.map(visibleWidth));
 
-/** Version shown on the launch banner, pinned for Astro Harness regardless of the build. */
-const SPLASH_VERSION = "v42.0.69";
+/** Version line shown on the launch banner, pinned for Astro Harness regardless of the build. */
+const SPLASH_VERSION = "hughyyy/astromp v42.0.69 [hardened]";
+
+/** Narrow-terminal fallback for {@link SPLASH_VERSION}. */
+const SPLASH_VERSION_SHORT = "v42.0.69";
 
 /** Widest a welcome tip wraps, so a long one stays a centered paragraph. */
 const TIP_MEASURE = 72;

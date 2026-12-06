@@ -10,9 +10,10 @@
 
 ### Changed
 
-- Astro Harness fork: the startup welcome banner renders a big ASCII `astro` wordmark instead of the `omp` lockup, with the version centered underneath pinned to `v42.0.69`; narrow terminals degrade to a compact `astro` mark.
+- Astro Harness fork: the startup welcome banner renders a big ASCII `astro` wordmark instead of the `omp` lockup, with the version line centered underneath reading `hughyyy/astromp v42.0.69 [hardened]` (short `v42.0.69` below 37 columns); narrow terminals degrade to a compact `astro` mark.
 - Astro Harness fork: the welcome/splash gradient is now a purple→pink→orange synthwave sunset instead of pink→blue.
 - Astro Harness fork: the provider setup page shows the compact `astro` mark above the provider picker.
+- Astro Harness fork: the setup splash, wizard header, and outro now use the `astro` wordmark instead of the upstream pi mark (compact `astro` on narrow/short screens and in the wizard header).
 
 ### Added
 

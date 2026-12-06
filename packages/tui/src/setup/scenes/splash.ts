@@ -1,6 +1,13 @@
 import { centerLine, visibleWidth } from "../../utils";
 import { padToWidth } from "../../render/utils";
-import { gradientEscape, gradientLogo, logoNode, PI_LOGO, type ShineConfig } from "../../prompt/welcome";
+import {
+	ASTRO_COMPACT,
+	ASTRO_LOGO,
+	gradientEscape,
+	gradientLogo,
+	logoNode,
+	type ShineConfig,
+} from "../../prompt/welcome";
 import { theme } from "../../theme/theme";
 import { formatKeyHint } from "../../app-keybindings";
 import { col, node, span, text } from "../../native/describe";
@@ -10,16 +17,8 @@ import { Memo } from "../../native/memo";
 export const SETUP_SPLASH_MS = 2600;
 export const SETUP_TICK_MS = 33;
 
-/** Brand mark at 2x: every glyph doubled horizontally, every row doubled vertically. */
-const LARGE_LOGO = PI_LOGO.flatMap(line => {
-	let wide = "";
-	for (const char of line) {
-		wide += char === " " ? "  " : `${char}${char}`;
-	}
-	return [wide, wide];
-});
-const LOGO_WIDTH = Math.max(...LARGE_LOGO.map(line => visibleWidth(line)));
-const LOGO_HEIGHT = LARGE_LOGO.length;
+const LOGO_WIDTH = Math.max(...ASTRO_LOGO.map(line => visibleWidth(line)));
+const LOGO_HEIGHT = ASTRO_LOGO.length;
 const RESET = "\x1b[0m";
 
 /** Full scene needs comfortable room; below this we drop to a centered mark. */
@@ -158,8 +157,8 @@ function resetCells(width: number, height: number): string[][] {
 let diagonalEscapes: (string | undefined)[] = [];
 
 /**
- * Animated setup splash, in the spirit of the omp landing page: the brand π
- * mark rendered with the live diagonal gradient + shine sweep, rising out of a
+ * Animated setup splash, in the spirit of the landing page: the `astro`
+ * wordmark rendered with the live diagonal gradient + shine sweep, rising out of a
  * rippling, gradient-lit water surface, under a faint twinkling starfield. The
  * mark and water share one continuous gradient so the sweep reads across the
  * whole scene; the water surface drifts each frame.
@@ -227,7 +226,7 @@ export function renderSetupSplash(width: number, height: number, elapsedMs: numb
 		}
 	}
 	// 3. hero — the brand mark with the live gradient + shine sweep
-	LARGE_LOGO.forEach((line, row) => {
+	ASTRO_LOGO.forEach((line, row) => {
 		let col = 0;
 		for (const ch of line) {
 			const x = hx + col;
@@ -251,8 +250,8 @@ export function renderSetupSplash(width: number, height: number, elapsedMs: numb
 const splashMemo = new Memo();
 
 /**
- * Native splash: the 2x brand mark with a terminal-clocked shimmer, the
- * wordmark, and the skip hint pinned to the bottom. The water and starfield
+ * Native splash: the `astro` mark with a terminal-clocked shimmer, its name,
+ * and the skip hint pinned to the bottom. The water and starfield
  * are cell paintings with no semantic counterpart. A click on the splash
  * sends the `skip` action.
  */
@@ -262,8 +261,8 @@ export function describeSetupSplash(): NativeNode {
 		col(
 			[
 				node("spacer", { grow: 1 }),
-				logoNode(LARGE_LOGO, true),
-				text([span("O h   M y   P i", "strong")], { wrap: "none" }),
+				logoNode(ASTRO_LOGO, true),
+				text([span("astro", "strong")], { wrap: "none" }),
 				node("spacer", { grow: 1 }),
 				text([span(hint, "dim")], { wrap: "none" }),
 			],
@@ -274,8 +273,8 @@ export function describeSetupSplash(): NativeNode {
 
 /** Centered fallback for windows too small to hold the full scene. */
 function renderCompactSplash(width: number, height: number, phase: number, shine: ShineConfig): string[] {
-	const art = height >= 14 ? LARGE_LOGO : PI_LOGO;
-	const content = [...gradientLogo(art, phase, shine), "", theme.bold("O h   M y   P i")];
+	const art = height >= 7 && width >= LOGO_WIDTH ? ASTRO_LOGO : ASTRO_COMPACT;
+	const content = [...gradientLogo(art, phase, shine), "", theme.bold("astro")];
 	const start = Math.max(0, Math.floor((height - content.length) / 2));
 	const lines: string[] = [];
 	for (let y = 0; y < height; y++) {

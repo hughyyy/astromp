@@ -13,6 +13,7 @@ import {
 	type SetupSceneHost,
 	selectSetupScenes,
 } from "@oh-my-pi/pi-coding-agent/modes/setup";
+import { ASTRO_COMPACT } from "@oh-my-pi/pi-tui/prompt/welcome";
 import { providersSetupScene } from "@oh-my-pi/pi-tui/setup/scenes/sign-in";
 import { themeSetupScene } from "@oh-my-pi/pi-tui/setup/scenes/theme";
 import { SetupWizardComponent } from "@oh-my-pi/pi-tui/setup/wizard-overlay";
@@ -406,6 +407,8 @@ describe("setup wizard short terminals", () => {
 				const frame = component.render(80).map(line => Bun.stripANSI(line));
 				expect(frame.length).toBe(24);
 				expect(frame.some(line => line.includes(`${theme.nav.cursor} `))).toBe(true);
+				// The wizard frame brands every setup page with the astro mark.
+				expect(frame.some(line => line.includes(ASTRO_COMPACT[0]))).toBe(true);
 			}
 		} finally {
 			nowSpy.mockRestore();

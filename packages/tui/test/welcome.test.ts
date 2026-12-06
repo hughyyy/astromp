@@ -30,7 +30,7 @@ describe("WelcomeComponent", () => {
 		const start = text.indexOf(ASTRO_LOGO[0]);
 		expect(start).toBeGreaterThanOrEqual(0);
 		expect(text.slice(start, start + ASTRO_LOGO.length)).toEqual([...ASTRO_LOGO]);
-		expect(text[start + ASTRO_LOGO.length]).toBe("v42.0.69");
+		expect(text[start + ASTRO_LOGO.length]).toBe("hughyyy/astromp v42.0.69 [hardened]");
 	});
 
 	it("selects standard tip when preset is not unicode", () => {
@@ -122,13 +122,17 @@ describe("WelcomeComponent", () => {
 		// 41 art columns + the 2-column content margin, with the version underneath.
 		const wide = rows(43).join("\n");
 		expect(wide).toContain(bigMarker.trim());
-		expect(wide).toContain("v42.0.69");
+		expect(wide).toContain("hughyyy/astromp v42.0.69 [hardened]");
 
-		// 19 compact columns + the margin: the full row no longer fits.
+		// 19 compact columns + the margin: the full row no longer fits, and below
+		// 37 columns the version line (35 + 2 margin) falls back to its short form.
 		const compact = rows(21).join("\n");
 		expect(compact).toContain("▄▀█");
 		expect(compact).not.toContain(bigMarker.trim());
 		expect(compact).toContain("v42.0.69");
+		expect(compact).not.toContain("[hardened]");
+		expect(rows(36).join("\n")).not.toContain("[hardened]");
+		expect(rows(37).join("\n")).toContain("hughyyy/astromp v42.0.69 [hardened]");
 
 		expect(rows(20).join("\n").trim()).toBe("");
 	});
