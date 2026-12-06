@@ -8,12 +8,29 @@ A hardened, offline-first fork of [omp](https://github.com/can1357/oh-my-pi#read
 
 ## Requirements
 
-- Linux or macOS (x64 / arm64)
-- Windows: use WSL2 — the installer is a POSIX shell script; there is no native Windows installer
-- Bun >= 1.3.14 (installed automatically if missing)
-- `curl` and `tar`; `git` only to clone this repository
+- Linux, macOS (x64 / arm64), or Windows 10 1803+ / 11
+- Bun >= 1.3.14 (the POSIX installer provisions it; the Windows build expects it on `PATH`)
+- `git` to clone; `curl` and `tar` for the POSIX installer (Windows includes `tar.exe`)
+- Windows native builds: PowerShell 5.1+; alternatively run the POSIX installer inside WSL2
 
 ## Install
+
+### Windows (native)
+
+Builds in the checkout; no install directory or copied runtime.
+
+```powershell
+# only if Bun is not installed:
+irm bun.sh/install.ps1 | iex
+
+git clone https://github.com/hughyyy/astromp.git
+cd astromp
+powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
+```
+
+The script fetches the matching win32 native addon, builds `packages\coding-agent\dist\omp.exe`, adds that checkout-derived directory to the user PATH, and writes an `astromp.cmd` shim. Open a new terminal, then run `astromp` (or `omp`). Re-run after pulling. `-Native build` compiles the addon locally (Rust, Visual Studio C++ tools, CMake, Ninja); `-NoPath` skips the PATH change.
+
+### Linux / macOS
 
 ```sh
 git clone https://github.com/hughyyy/astromp.git
@@ -22,7 +39,7 @@ sh install-astromp-local.sh
 astromp
 ```
 
-The installer builds in a staging copy and installs `astromp` (also available as `omp`) into `~/.local/bin`. On Windows, run the commands inside WSL2.
+The installer builds in a staging copy and installs `astromp` (also available as `omp`) into `~/.local/bin`. Inside WSL2, use these same commands.
 
 ## Hardening / offline-first
 
