@@ -711,7 +711,7 @@ describe("Composer prepaint", () => {
 		expect(terminal.stops).toBe(1);
 	});
 
-	it("renders the complete interactive welcome scene on the first frame", async () => {
+	it("renders the complete interactive welcome scene on the first frame with the pinned splash version", async () => {
 		const terminal = new CountingTerminal(80, 32);
 		const composer = new Composer({
 			preferences: config,
@@ -719,7 +719,7 @@ describe("Composer prepaint", () => {
 			welcome: { version: "9.9.9" },
 		});
 		composer.start();
-		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v9.9.9")));
+		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v42.0.69")));
 
 		const output = terminal
 			.getViewport()
@@ -732,9 +732,15 @@ describe("Composer prepaint", () => {
 			.map(row => Bun.stripANSI(row))
 			.findLastIndex(row => row.startsWith("╰"));
 		composer.updateWelcome({ version: "10.0.0-authoritative" });
-		await terminal.waitForRender(() =>
-			terminal.getViewport().some(row => Bun.stripANSI(row).includes("v10.0.0-authoritative")),
-		);
+		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v42.0.69")));
+		const updated = terminal
+			.getViewport()
+			.map(row => Bun.stripANSI(row))
+			.join("\n");
+		// The splash stays pinned to the Astro Harness version no matter what the
+		// host reports, and the patch leaves the editor where it was.
+		expect(updated).not.toContain("v10.0.0-authoritative");
+		expect(updated).toContain("v42.0.69");
 		const updatedEditorRow = terminal
 			.getViewport()
 			.map(row => Bun.stripANSI(row))
@@ -748,13 +754,13 @@ describe("Composer prepaint", () => {
 		const composer = new Composer({
 			preferences: config,
 			terminal,
-			// The prepaint's speculative version; InteractiveMode's is authoritative.
+			// The host reports a version, but the splash banner pins its own.
 			welcome: { version: "9.9.8" },
 		});
 		composer.start();
-		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v9.9.8")));
+		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v42.0.69")));
 		const prepaintRows = terminal.getViewport().map(row => Bun.stripANSI(row));
-		expect(prepaintRows.join("\n")).toContain("v9.9.8");
+		expect(prepaintRows.join("\n")).toContain("v42.0.69");
 		const prepaintEditorRow = prepaintRows.findLastIndex(row => row.startsWith("╰"));
 
 		terminal.sendInput("draft message");
@@ -790,14 +796,13 @@ describe("Composer prepaint", () => {
 				.getViewport()
 				.map(r => Bun.stripANSI(r))
 				.join("\n");
-			expect(output).toContain("v9.9.9");
-			expect(output).not.toContain("v9.9.8");
+			expect(output).toContain("v42.0.69");
 			realTopBorder.mockReturnValue({ content: "real status bar *18 ?5", width: 21, revision: 2 });
 			mode.ui.requestRender();
 			await terminal.waitForRender(() =>
 				terminal.getViewport().some(row => Bun.stripANSI(row).includes("real status bar *18 ?5")),
 			);
-			const welcomeMatches = (output.match(/v9\.9\.9/g) || []).length;
+			const welcomeMatches = (output.match(/v42\.0\.69/g) || []).length;
 			expect(welcomeMatches).toBe(1);
 			const adoptedEditorRow = terminal
 				.getViewport()
@@ -820,7 +825,7 @@ describe("Composer prepaint", () => {
 			version: "9.9.9",
 			cache: false,
 		});
-		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v9.9.9")));
+		await terminal.waitForRender(() => terminal.getViewport().some(row => Bun.stripANSI(row).includes("v42.0.69")));
 
 		applyStartupComposerPreferences({
 			quiet: true,
@@ -842,7 +847,7 @@ describe("Composer prepaint", () => {
 			.getViewport()
 			.map(r => Bun.stripANSI(r))
 			.join("\n");
-		expect(output).not.toContain("v9.9.9");
+		expect(output).not.toContain("v42.0.69");
 
 		terminal.sendInput("still editable");
 		await terminal.waitForRender();
@@ -867,7 +872,7 @@ describe("Composer prepaint", () => {
 		});
 		// The prepaint must be physically written before any async runtime import
 		// can monopolize the event loop; a merely queued render is still a blind gap.
-		expect(terminal.getViewport().some(row => Bun.stripANSI(row).includes("9.9.9"))).toBeTrue();
+		expect(terminal.getViewport().some(row => Bun.stripANSI(row).includes("v42.0.69"))).toBeTrue();
 		expect(terminal.startOptions?.deferInput).toBeTrue();
 		expect(terminal.inputEnables).toBe(0);
 

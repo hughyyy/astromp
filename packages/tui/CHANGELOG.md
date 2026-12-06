@@ -8,6 +8,11 @@
 - Astro Harness fork: finished thinking sections stay expanded by default; prose-only elision of thinking contents is off by default.
 - Astro Harness fork: `token_rate` added immediately left of the context cell in all status-line presets and custom defaults.
 
+### Changed
+
+- Astro Harness fork: the startup welcome banner renders a big ASCII `astro` wordmark instead of the `omp` lockup, with the version centered underneath pinned to `v42.0.69`; narrow terminals degrade to a compact `astro` mark.
+- Astro Harness fork: the welcome/splash gradient is now a purple→pink→orange synthwave sunset instead of pink→blue.
+
 ### Added
 
 - Added `modelEnds` to `GroupedFileSection`: per file, the model-line index just past its last line, so a caller cutting the output can tell which files it shows whole ([#16594](https://github.com/can1357/oh-my-pi/pull/16594) by [@will-bogusz](https://github.com/will-bogusz))

@@ -1,7 +1,20 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import { pickWeightedTip, WelcomeComponent } from "@oh-my-pi/pi-tui/prompt/welcome";
+import type { NativeChild, NativeNode } from "@oh-my-pi/pi-tui/native/node";
+import { ASTRO_LOGO, pickWeightedTip, WelcomeComponent } from "@oh-my-pi/pi-tui/prompt/welcome";
 import { initTheme, theme } from "@oh-my-pi/pi-tui/theme";
 import { visibleWidth } from "@oh-my-pi/pi-tui";
+
+function isNativeNode(child: NativeChild): child is NativeNode {
+	return typeof child === "object" && child !== null && "k" in child;
+}
+
+/** Every span text in a native description, depth-first so visual order holds. */
+function spanTexts(node: NativeNode): string[] {
+	const spans = (node.p as { spans?: readonly { t?: string }[] } | undefined)?.spans ?? [];
+	const own = spans.flatMap(span => (span.t === undefined ? [] : [span.t]));
+	const children = (node.c ?? []).flatMap(child => (isNativeNode(child) ? spanTexts(child) : []));
+	return [...own, ...children];
+}
 
 describe("WelcomeComponent", () => {
 	beforeAll(async () => {
@@ -12,23 +25,12 @@ describe("WelcomeComponent", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("natively sets the version under the wordmark beside the logo", () => {
-		const tree = new WelcomeComponent("18.4.12").describe({} as never);
-		expect(tree.c?.[0]).toMatchObject({
-			key: "lockup",
-			p: { role: "omp.welcome.lockup" },
-			c: [
-				{ k: "image", key: "logo" },
-				{
-					k: "col",
-					p: { role: "omp.welcome.mark" },
-					c: [
-						{ p: { role: "omp.welcome.wordmark" } },
-						{ p: { role: "omp.welcome.version", spans: [{ t: "v18.4.12" }] } },
-					],
-				},
-			],
-		});
+	it("natively lays the astro art above the version", () => {
+		const text = spanTexts(new WelcomeComponent("18.4.12").describe({} as never));
+		const start = text.indexOf(ASTRO_LOGO[0]);
+		expect(start).toBeGreaterThanOrEqual(0);
+		expect(text.slice(start, start + ASTRO_LOGO.length)).toEqual([...ASTRO_LOGO]);
+		expect(text[start + ASTRO_LOGO.length]).toBe("v42.0.69");
 	});
 
 	it("selects standard tip when preset is not unicode", () => {
@@ -80,43 +82,54 @@ describe("WelcomeComponent", () => {
 		expect(pickWeightedTip([], 0.5)).toBe("");
 	});
 
-	it("centers the lockup and every tip line in the terminal width", () => {
+	it("centers the art block and every tip line in the terminal width", () => {
 		const columns = 140;
 		const rows = new WelcomeComponent("1.0.0").render(columns).map(row => Bun.stripANSI(row).trimEnd());
 		const indent = (row: string) => visibleWidth(row) - visibleWidth(row.trimStart());
-		const expectCentered = (left: number, right: number) => expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+		const expectCentered = (row: string, width: number) =>
+			expect(Math.abs(indent(row) - (width - visibleWidth(row)))).toBeLessThanOrEqual(1);
 
-		// The lockup is one block: the logo's bar starts it, the wordmark row ends it.
-		const bar = rows.find(row => row.includes("████████████")) ?? "";
-		const word = rows.find(row => row.includes("▄▀▀▄")) ?? "";
-		expectCentered(indent(bar), columns - visibleWidth(word));
+		// The art rows share one left edge (shifted at most by a glyph's own
+		// leading space); the block centers in the terminal.
+		const art = rows.slice(0, ASTRO_LOGO.length);
+		const indents = art.map(indent);
+		expect(Math.max(...indents) - Math.min(...indents)).toBeLessThanOrEqual(1);
+		const artWidth = Math.max(...ASTRO_LOGO.map(visibleWidth));
+		expect(Math.abs(Math.min(...indents) - (columns - artWidth) / 2)).toBeLessThanOrEqual(1);
 
-		// Each tip line centers on its own.
+		// The version centers under the art block; each tip line centers on its own.
+		const version = rows[ASTRO_LOGO.length] ?? "";
+		expect(
+			Math.abs(indent(version) - Math.min(...indents) - (artWidth - visibleWidth(version.trimStart())) / 2),
+		).toBeLessThanOrEqual(1);
 		const below = rows.slice(rows.findIndex(row => row.includes("Tip: "))).filter(row => row.length > 0);
 		expect(below.length).toBeGreaterThanOrEqual(1);
-		for (const row of below) expectCentered(indent(row), columns - visibleWidth(row));
+		for (const row of below) expectCentered(row, columns);
 	});
 
 	it("drops the tip below 50 columns", () => {
 		const text = (columns: number) => Bun.stripANSI(new WelcomeComponent("1.0.0").render(columns).join("\n"));
 		expect(text(50)).toContain("Tip: ");
 		expect(text(49)).not.toContain("Tip: ");
-		expect(text(49)).toContain("v1.0.0");
+		expect(text(49)).toContain("v42.0.69");
 	});
 
-	it("sets the version under the wordmark while the lockup fits, else keeps the logo alone", () => {
+	it("uses the big astro row when it fits, the compact mark when it does not", () => {
 		const rows = (columns: number) => new WelcomeComponent("1.0.0").render(columns).map(row => Bun.stripANSI(row));
+		const bigMarker = ASTRO_LOGO[2] ?? "";
+		expect(bigMarker.length).toBeGreaterThan(0);
 
-		// The lockup needs 12 logo + 4 gap + 15 wordmark columns inside the 2-column margin.
-		const fits = rows(33);
-		const word = fits.find(row => row.includes("▄▀▀▄"));
-		const version = fits.find(row => row.includes("v1.0.0"));
-		expect(fits.some(row => row.includes("████████████"))).toBe(true);
-		expect(version?.indexOf("v1.0.0")).toBe(word?.indexOf("▄▀▀▄"));
+		// 41 art columns + the 2-column content margin, with the version underneath.
+		const wide = rows(43).join("\n");
+		expect(wide).toContain(bigMarker.trim());
+		expect(wide).toContain("v42.0.69");
 
-		const narrow = rows(32).join("\n");
-		expect(narrow).toContain("████████████");
-		expect(narrow).not.toContain("▄▀▀▄");
-		expect(narrow).not.toContain("v1.0.0");
+		// 19 compact columns + the margin: the full row no longer fits.
+		const compact = rows(21).join("\n");
+		expect(compact).toContain("▄▀█");
+		expect(compact).not.toContain(bigMarker.trim());
+		expect(compact).toContain("v42.0.69");
+
+		expect(rows(20).join("\n").trim()).toBe("");
 	});
 });

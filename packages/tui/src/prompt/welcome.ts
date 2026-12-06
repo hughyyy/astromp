@@ -1,9 +1,8 @@
-import { APP_UI_NAME } from "@oh-my-pi/pi-utils/dirs";
 import type { TspSpan } from "@oh-my-pi/pi-wire";
 import { formatDoubleTap, formatKeyHint, formatKeyHints, type KeyName } from "../app-keybindings";
 import { editorKey } from "../chrome/keybinding-hints";
 import { getKeybindings, type Keybinding } from "../keybindings";
-import { card, col, keyed, node, row, span, text } from "../native/describe";
+import { card, col, keyed, node, span, text } from "../native/describe";
 import type { DescribeContext, NativeChild, NativeNode } from "../native/node";
 import { compactText, plainText } from "../native/spans";
 import { isNativeRendering } from "../native/state";
@@ -11,7 +10,7 @@ import { isHyperlinkEnabled, urlHyperlink, urlLinkSpan } from "../render/hyperli
 import { TERMINAL } from "../terminal-capabilities";
 import { theme } from "../theme/theme";
 import type { Component } from "../tui";
-import { padding, replaceTabs, visibleWidth, wrapTextWithAnsi } from "../utils";
+import { centerLine, padding, replaceTabs, visibleWidth, wrapTextWithAnsi } from "../utils";
 import tipsText from "./tips.txt" with { type: "text" };
 
 /** Leading marker for a tip that pitches Tern: shown only while no TSP surface
@@ -189,10 +188,10 @@ export function renderWelcomeTip(tip: string, width: number, phase = 0): string[
 }
 
 /**
- * The session's welcome banner. In a terminal: the gradient logo beside the
- * `omp` wordmark with the version under it (the logo alone when the lockup does
- * not fit) and the tip of the session (dropped below {@link TIP_MIN_COLUMNS}
- * columns). Natively: a card with the same logo, wordmark, version and tip
+ * The session's welcome banner. In a terminal: the gradient `astro` wordmark
+ * with the version under it (a compact mark when the full row does not fit)
+ * and the tip of the session (dropped below {@link TIP_MIN_COLUMNS} columns).
+ * Natively: a card with the same art, version and tip
  * ({@link WelcomeComponent.describe}).
  */
 export class WelcomeComponent implements Component {
@@ -230,11 +229,10 @@ export class WelcomeComponent implements Component {
 	}
 
 	/**
-	 * A `card` (`omp.welcome`) mirroring the terminal banner: the lockup
-	 * (`omp.welcome.lockup`: the terminal's builtin `omp` mark, which it animates,
-	 * beside the wordmark with the version under it) and the tip of the session.
-	 * Roles carry the look (gradient logo, type scale); a "[NEW]" tip
-	 * carries a terminal-clocked shimmering tag.
+	 * A `card` (`omp.welcome`) mirroring the terminal banner: the big `astro`
+	 * wordmark with the version under it (`omp.welcome.lockup`) and the tip of
+	 * the session. Roles carry the look (type scale, terminal-clocked shimmer);
+	 * a "[NEW]" tip carries a shimmering tag.
 	 */
 	describe(_cx: DescribeContext): NativeNode {
 		const tip = this.tip;
@@ -243,31 +241,26 @@ export class WelcomeComponent implements Component {
 		const art = (spans: readonly TspSpan[], role: string): NativeNode =>
 			keyed(text(spans, { wrap: "none", role }), role);
 		const lockupRow = keyed(
-			row(
+			col(
 				[
-					node(
-						"image",
-						{
-							builtin: "omp",
-							alt: APP_UI_NAME,
-							w: 128,
-							role: "omp.welcome.logo",
-						},
-						undefined,
-						"logo",
-					),
 					keyed(
 						col(
-							[
-								art([span(APP_UI_NAME, "strong")], "omp.welcome.wordmark"),
-								art([span(`v${this.version}`, "dim mono")], "omp.welcome.version"),
-							],
+							ASTRO_LOGO.map((line, index) =>
+								keyed(
+									text([span(line, "accent", { fx: "shimmer" })], {
+										wrap: "none",
+										role: "omp.welcome.wordmark",
+									}),
+									`row-${index}`,
+								),
+							),
 							{ role: "omp.welcome.mark" },
 						),
 						"mark",
 					),
+					art([span(SPLASH_VERSION, "dim mono")], "omp.welcome.version"),
 				],
-				{ align: "center", gap: "md", role: "omp.welcome.lockup" },
+				{ align: "center", gap: "sm", role: "omp.welcome.lockup" },
 			),
 			"lockup",
 		);
@@ -282,7 +275,7 @@ export class WelcomeComponent implements Component {
 			if (isNew) tipRow.push(node("shimmer", { text: "New", role: "omp.welcome.new" }));
 			body.push(node("row", { gap: "sm", align: "start", role: "omp.welcome.tip" }, tipRow, "tip"));
 		}
-		// No head row or chevron: the card is the hero; the version sits under the wordmark.
+		// No head row or chevron: the card is the hero; the version sits under the art.
 		const described = card({ role: "omp.welcome" }, body);
 		this.#native = { tip, node: described };
 		return described;
@@ -348,7 +341,7 @@ export class WelcomeComponent implements Component {
 		this.#stopAnimation();
 	}
 
-	/** Update the version embedded in the welcome border title. */
+	/** Record the host build version; the banner shows the pinned {@link SPLASH_VERSION}. */
 	setVersion(version: string): void {
 		this.version = version;
 		this.invalidate();
@@ -374,11 +367,11 @@ export class WelcomeComponent implements Component {
 		// Content keeps a column clear on each side; everything centers in the full width.
 		const room = termWidth - 2;
 		if (room < 4) return [];
-		const logo = this.#currentLogoFrame();
-		const version = theme.fg("dim", `v${this.version}`);
-		const lockupWidth = LOGO_WIDTH + LOCKUP_GAP + Math.max(WORDMARK_WIDTH, visibleWidth(version));
-		const art = room >= lockupWidth ? lockup(logo, version) : room >= LOGO_WIDTH ? logo : [];
-		const lines = centerBlock(art, termWidth);
+		const art = room >= ASTRO_WIDTH ? ASTRO_LOGO : room >= ASTRO_COMPACT_WIDTH ? ASTRO_COMPACT : undefined;
+		if (!art) return [];
+		const version = theme.fg("dim", SPLASH_VERSION);
+		const artWidth = Math.max(...art.map(visibleWidth));
+		const lines = centerBlock([...this.#currentArtFrame(art), centerLine(version, artWidth)], termWidth);
 		const tip = termWidth >= TIP_MIN_COLUMNS ? this.#renderTip(room) : [];
 		if (tip.length > 0) lines.push("", ...tip.flatMap(line => centerBlock([line], termWidth)));
 		return lines;
@@ -399,44 +392,47 @@ export class WelcomeComponent implements Component {
 		return renderWelcomeTip(tip, Math.min(room, TIP_MEASURE), phase);
 	}
 
-	/** Pick the logo frame for the current intro phase, or the resting frame. */
-	#currentLogoFrame(): readonly string[] {
-		if (this.#animStart == null) return REST_FRAME;
+	/** Gradient frame for `art` at the current intro phase, or the resting frame. */
+	#currentArtFrame(art: readonly string[]): readonly string[] {
+		if (this.#animStart == null) return gradientLogo(art, 0);
 		const elapsed = performance.now() - this.#animStart;
-		if (elapsed >= INTRO_MS) return REST_FRAME;
-		return introLogoFrame(elapsed / INTRO_MS);
+		if (elapsed >= INTRO_MS) return gradientLogo(art, 0);
+		return introLogoFrame(elapsed / INTRO_MS, art);
 	}
 }
 
-/** Block-grid brand mark shared by the welcome and setup surfaces. */
+/** Block-grid brand mark used by the setup splash and outro scenes. */
 export const PI_LOGO = ["████████████", "   ██  ██   ", "   ██  ██   ", "   ▒▒  ██   ", "       ██   "];
 
-/** Columns of {@link PI_LOGO}. */
-const LOGO_WIDTH = Math.max(...PI_LOGO.map(row => row.length));
-
 /**
- * The `omp` wordmark in half-blocks, set beside {@link PI_LOGO} from its second
- * row: the `p` descends into the fourth, the version takes the fifth.
+ * The `astro` wordmark in block glyphs, one string per row: the welcome
+ * banner's hero art, gradient-swept during the intro and settled afterward.
  */
-const WORDMARK = ["▄▀▀▄ █▀▄▀▄ █▀▀▄", "▀▄▄▀ █ █ █ █▄▄▀", "           █"];
+export const ASTRO_LOGO = [
+	" █████  ███████ ████████ ██████   ██████",
+	"██   ██ ██         ██    ██   ██ ██    ██",
+	"███████ ███████    ██    ██████  ██    ██",
+	"██   ██      ██    ██    ██   ██ ██    ██",
+	"██   ██ ███████    ██    ██   ██  ██████",
+];
 
-/** Columns of {@link WORDMARK}. */
-const WORDMARK_WIDTH = Math.max(...WORDMARK.map(row => row.length));
+/** Columns of {@link ASTRO_LOGO}. */
+const ASTRO_WIDTH = Math.max(...ASTRO_LOGO.map(visibleWidth));
 
-/** Columns between the logo and the wordmark. */
-const LOCKUP_GAP = 4;
+/** Compact half-block `astro` for terminals too narrow for the full row. */
+const ASTRO_COMPACT = ["▄▀█ █▀▀ ▀█▀ █▀█ █▀█", "█▀█ ▄▄█  █  █▀▄ █▄█"];
+
+/** Columns of {@link ASTRO_COMPACT}. */
+const ASTRO_COMPACT_WIDTH = Math.max(...ASTRO_COMPACT.map(visibleWidth));
+
+/** Version shown on the launch banner, pinned for Astro Harness regardless of the build. */
+const SPLASH_VERSION = "v42.0.69";
 
 /** Widest a welcome tip wraps, so a long one stays a centered paragraph. */
 const TIP_MEASURE = 72;
 
-/** Narrowest terminal that still shows the tip; below it the banner is the logo alone. */
+/** Narrowest terminal that still shows the tip; below it the banner is the art alone. */
 const TIP_MIN_COLUMNS = 50;
-
-/** Logo frame `logo` with the wordmark beside it and `version` (styled) under the wordmark. */
-function lockup(logo: readonly string[], version: string): string[] {
-	const beside = ["", ...WORDMARK.map(row => theme.bold(theme.fg("text", row))), version];
-	return logo.map((row, index) => `${row}${padding(LOCKUP_GAP)}${beside[index] ?? ""}`);
-}
 
 /**
  * `lines` indented as one block whose widest line is centered in `width`
@@ -460,15 +456,19 @@ export function logoNode(lines: readonly string[], shimmer: boolean): NativeNode
 	);
 }
 
-/** Multi-stop palette for the diagonal gradient. */
+/**
+ * Multi-stop palette for the diagonal gradient: a synthwave sunset running
+ * deep purple → hot pink → orange, used by the welcome art, setup splash, and
+ * outro.
+ */
 const GRADIENT_STOPS: ReadonlyArray<readonly [number, number, number]> = [
-	[248, 79, 204], // oklch(0.7 0.24 340)
-	[147, 98, 244], // oklch(0.62 0.21 295)
-	[0, 219, 228], // oklch(0.81 0.14 200)
+	[123, 44, 191], // #7B2CBF deep purple
+	[255, 45, 149], // #FF2D95 hot pink
+	[255, 140, 66], // #FF8C42 sunset orange
 ];
 
-/** 256-color ramp fallback when truecolor isn't available. */
-const GRADIENT_RAMP_256 = [206, 170, 134, 99, 69, 74, 44];
+/** 256-color ramp fallback (xterm) approximating the same purple→pink→orange sweep. */
+const GRADIENT_RAMP_256 = [92, 128, 164, 200, 205, 208, 214];
 
 /** Half-width of the shine highlight band, expressed in gradient-t units. */
 const SHINE_HALF_WIDTH = 0.18;
@@ -490,8 +490,8 @@ export function gradientEscape(t: number, shine?: ShineConfig): string {
 	const shineStrength = shine && shine.strength > 0 ? shine.strength : 0;
 	const shinePos = shine ? shine.pos : 0;
 	if (TERMINAL.trueColor) {
-		// 5-stop palette widens the visible color range and avoids the
-		// deep-blue valley a naive HSL lerp falls into.
+		// The authored stops keep the purple→pink→orange sweep vivid instead of
+		// letting a naive HSL lerp wash through a muddy midpoint.
 		const stops = GRADIENT_STOPS;
 		const seg = t * (stops.length - 1);
 		const i = Math.min(stops.length - 2, Math.floor(seg));
@@ -573,16 +573,13 @@ const INTRO_SHINE_TRAVERSALS = 3;
  * fades with the same ease-out curve so the highlight is gone by the resting
  * frame.
  */
-function introLogoFrame(progress: number): string[] {
+function introLogoFrame(progress: number, art: readonly string[]): string[] {
 	const eased = 1 - (1 - progress) ** 3;
 	const phase = ((((1 - eased) * INTRO_SWEEPS) % 1) + 1) % 1;
 	const shinePos = (((progress * INTRO_SHINE_TRAVERSALS) % 1) + 1) % 1;
 	const shineStrength = (1 - eased) ** 1.5;
-	return gradientLogo(PI_LOGO, phase, {
+	return gradientLogo(art, phase, {
 		strength: shineStrength,
 		pos: shinePos,
 	});
 }
-
-/** Resting gradient frame, cached for re-renders outside of the intro. */
-const REST_FRAME = gradientLogo(PI_LOGO, 0);
