@@ -3,6 +3,7 @@ import type { AuthStorage } from "@oh-my-pi/pi-ai";
 import type { OAuthLoginCallbacks, OAuthProviderId } from "@oh-my-pi/pi-ai/oauth/types";
 import { providersSetupScene, SignInScene } from "@oh-my-pi/pi-tui/setup/scenes/sign-in";
 import type { SetupHost, SetupSceneHost } from "@oh-my-pi/pi-tui/setup/scenes/types";
+import { ASTRO_COMPACT } from "@oh-my-pi/pi-tui/prompt/welcome";
 import { initTheme } from "@oh-my-pi/pi-tui/theme";
 import { type Component, TUI } from "@oh-my-pi/pi-tui";
 import { Input } from "@oh-my-pi/pi-tui/components/input";
@@ -22,6 +23,38 @@ afterEach(() => {
 });
 
 describe("SignInScene", () => {
+	it("brands the provider picker with the compact astro logo", () => {
+		const authStorage = {
+			credentials: { has: (_providerId: string) => false },
+			keys: { source: (_providerId: string) => undefined },
+			oauth: { login: async (): Promise<void> => {} },
+		} as unknown as AuthStorage;
+		const host = {
+			ctx: {
+				authStorage,
+				disabledProviders: [],
+				copyToClipboard: async (): Promise<void> => {},
+				refreshProvider: async (): Promise<void> => {},
+				openInBrowser(): void {},
+			},
+			requestRender(): void {},
+			finish(): void {},
+			setFocus(): void {},
+			restoreFocus(): void {},
+		} as unknown as SetupSceneHost;
+
+		const tab = new SignInScene(host);
+		try {
+			const rendered = tab.render(80).map(line => Bun.stripANSI(line)).join("\n");
+			for (const line of ASTRO_COMPACT) expect(rendered).toContain(line);
+
+			const described = JSON.stringify(tab.describe());
+			for (const line of ASTRO_COMPACT) expect(described).toContain(JSON.stringify(line).slice(1, -1));
+		} finally {
+			tab.dispose();
+		}
+	});
+
 	it("masks secret input and keeps the OSC8 login link and manual-code prompt above clipped rows", async () => {
 		const url = `https://example.com/oauth/authorize?client_id=omp&redirect_uri=http%3A%2F%2Flocalhost%3A45454%2Fcallback&state=${"a".repeat(96)}`;
 		const loginGate = Promise.withResolvers<void>();

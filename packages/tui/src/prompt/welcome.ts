@@ -419,8 +419,8 @@ export const ASTRO_LOGO = [
 /** Columns of {@link ASTRO_LOGO}. */
 const ASTRO_WIDTH = Math.max(...ASTRO_LOGO.map(visibleWidth));
 
-/** Compact half-block `astro` for terminals too narrow for the full row. */
-const ASTRO_COMPACT = ["▄▀█ █▀▀ ▀█▀ █▀█ █▀█", "█▀█ ▄▄█  █  █▀▄ █▄█"];
+/** Compact half-block `astro` for terminals too narrow for the full row, and setup-page branding. */
+export const ASTRO_COMPACT = ["▄▀█ █▀▀ ▀█▀ █▀█ █▀█", "█▀█ ▄▄█  █  █▀▄ █▄█"];
 
 /** Columns of {@link ASTRO_COMPACT}. */
 const ASTRO_COMPACT_WIDTH = Math.max(...ASTRO_COMPACT.map(visibleWidth));

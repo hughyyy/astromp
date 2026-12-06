@@ -10,7 +10,8 @@ import { formatKeyHint } from "../../app-keybindings";
 import { editorKey } from "../../chrome/keybinding-hints";
 import { matchesKey } from "../../keys";
 import { type SgrMouseEvent } from "../../mouse";
-import { wrapTextWithAnsi } from "../../utils";
+import { centerLine, wrapTextWithAnsi } from "../../utils";
+import { ASTRO_COMPACT, gradientLogo, logoNode } from "../../prompt/welcome";
 import { getAgentDbPath } from "@oh-my-pi/pi-utils";
 import { OAuthSelectorComponent } from "../../overlays/oauth-selector";
 import { theme } from "../../theme/theme";
@@ -148,12 +149,20 @@ export class SignInScene implements SetupSceneController {
 	}
 
 	render(width: number, maxLines?: number): readonly string[] {
-		// Hint + blank cost two rows; the wizard subtitle already explains
-		// this panel, so on short screens the rows go to the provider list
-		// instead (17 = full selector: 4 chrome above, 10 rows, 3 below).
+		// Logo, hint, and their blank rows cost five rows; the wizard subtitle
+		// already explains this panel, so on short screens the rows go to the
+		// provider list instead (17 = full selector: 4 chrome above, 10 rows,
+		// 3 below).
 		let intro: Container | undefined;
-		if (this.#loggingInProvider === undefined && (maxLines === undefined || maxLines >= 17 + 2)) {
+		if (
+			this.#loggingInProvider === undefined &&
+			(maxLines === undefined || maxLines >= 17 + ASTRO_COMPACT.length + 3)
+		) {
 			intro = new Container();
+			for (const line of gradientLogo(ASTRO_COMPACT, 0)) {
+				intro.addChild(new Text(centerLine(line, width), 0, 0));
+			}
+			intro.addChild(new Spacer(1));
 			intro.addChild(
 				new Text(theme.fg("muted", "Pick a provider to sign in — you can connect more than one."), 0, 0),
 			);
@@ -296,6 +305,7 @@ export class SignInScene implements SetupSceneController {
 			}
 			return col(
 				[
+					logoNode(ASTRO_COMPACT, false),
 					node(
 						"text",
 						{ spans: [span("Pick a provider to sign in — you can connect more than one.", "muted")] },
